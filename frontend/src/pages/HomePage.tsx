@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import {
   Compass,
   Map,
@@ -200,7 +202,7 @@ export const HomePage: React.FC = () => {
             type="text"
             value={aiQuestion}
             onChange={(e) => setAiQuestion(e.target.value)}
-            placeholder="Ask a travel question: e.g. 'What are the best monsoon waterfalls near Pune?' or 'Tell me about Ajanta Caves'"
+            placeholder="Ask a travel question, e.g. 'Weather in Pune' or 'Tell me about Ajanta Caves'"
             className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-saffron-500"
           />
           <button
@@ -223,13 +225,135 @@ export const HomePage: React.FC = () => {
                 Workflow: {aiResponse.workflow_steps.join(' → ')} • Engine: {aiResponse.mode}
               </span>
               <span className="px-2 py-0.5 rounded bg-white border border-slate-200 font-medium text-slate-700">
-                {aiResponse.llm_used ? `LLM: ${aiResponse.model}` : 'Grounded Retrieval Summary'}
+                {aiResponse.mode === 'live_weather'
+                  ? 'Live Weather • Open-Meteo'
+                  : aiResponse.mode === 'weather_clarification'
+                    ? 'Location Required'
+                    : aiResponse.mode === 'weather_unavailable'
+                      ? 'Weather Unavailable'
+                      : aiResponse.mode === 'direct_response'
+                        ? 'Conversational Response'
+                        : aiResponse.llm_used
+                          ? aiResponse.sources.length > 0
+                            ? `RAG + ${aiResponse.model}`
+                            : `General AI Response: ${aiResponse.model}`
+                          : aiResponse.sources.length > 0
+                            ? 'Grounded Retrieval Summary'
+                            : 'Knowledge Unavailable'}
               </span>
             </div>
-            <p className="text-sm text-slate-800 whitespace-pre-line leading-relaxed">{aiResponse.answer}</p>
+            <div className="text-sm text-slate-800 leading-relaxed break-words">
+  <ReactMarkdown
+    remarkPlugins={[remarkGfm]}
+    components={{
+      h1: ({ children }) => (
+        <h1 className="text-xl font-bold text-slate-900 mt-5 mb-3">
+          {children}
+        </h1>
+      ),
+
+      h2: ({ children }) => (
+        <h2 className="text-lg font-bold text-slate-900 mt-4 mb-2">
+          {children}
+        </h2>
+      ),
+
+      h3: ({ children }) => (
+        <h3 className="text-base font-semibold text-slate-900 mt-3 mb-2">
+          {children}
+        </h3>
+      ),
+
+      p: ({ children }) => (
+        <p className="mb-3 whitespace-pre-line">
+          {children}
+        </p>
+      ),
+
+      ul: ({ children }) => (
+        <ul className="list-disc pl-6 mb-3 space-y-1">
+          {children}
+        </ul>
+      ),
+
+      ol: ({ children }) => (
+        <ol className="list-decimal pl-6 mb-3 space-y-1">
+          {children}
+        </ol>
+      ),
+
+      li: ({ children }) => (
+        <li className="pl-1">
+          {children}
+        </li>
+      ),
+
+      strong: ({ children }) => (
+        <strong className="font-bold text-slate-900">
+          {children}
+        </strong>
+      ),
+
+      blockquote: ({ children }) => (
+        <blockquote className="border-l-4 border-saffron-500 bg-amber-50 pl-4 py-2 my-3">
+          {children}
+        </blockquote>
+      ),
+
+      table: ({ children }) => (
+        <div className="overflow-x-auto my-4">
+          <table className="w-full border-collapse border border-slate-300 text-sm">
+            {children}
+          </table>
+        </div>
+      ),
+
+      th: ({ children }) => (
+        <th className="border border-slate-300 bg-slate-100 p-2 text-left font-semibold">
+          {children}
+        </th>
+      ),
+
+      td: ({ children }) => (
+        <td className="border border-slate-300 p-2">
+          {children}
+        </td>
+      ),
+
+      hr: () => (
+        <hr className="my-4 border-slate-200" />
+      ),
+
+      a: ({ children, href }) => (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-700 underline"
+        >
+          {children}
+        </a>
+      ),
+    }}
+  >
+    {aiResponse.answer}
+  </ReactMarkdown>
+</div>
             {aiResponse.sources.length > 0 && (
-              <div className="pt-2 border-t border-slate-200 grid sm:grid-cols-2 gap-2">
-                {aiResponse.sources.map((src) => (
+  <div className="pt-2 border-t border-slate-200 grid sm:grid-cols-2 gap-2">
+
+    <div className="sm:col-span-2">
+      <h3 className="text-sm font-semibold text-slate-900">
+        Retrieved Knowledge Base References
+      </h3>
+
+      <p className="text-xs text-slate-500 mt-1">
+        These records were retrieved from the MahaYatra
+        knowledge base and may support the response.
+      </p>
+    </div>
+
+    {aiResponse.sources.map((src) => (
                   <Link
                     key={src.chunk_id}
                     to={`/explore/${src.destination_id}`}
